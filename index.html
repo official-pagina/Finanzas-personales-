@@ -88,14 +88,17 @@ input[type=range]{touch-action:pan-y}
 .vnet{font-size:calc(34px*var(--am,1));font-weight:700;letter-spacing:-.5px}
 .vpm{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
 .pm{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;line-height:1}
-.pm.up{background:var(--inc)}.pm.dn{background:var(--bad);margin-left:6px}
+.pm.up{background:#2f7bff;box-shadow:0 0 10px rgba(61,139,255,.55)}.pm.dn{background:#ff4057;margin-left:6px;box-shadow:0 0 10px rgba(255,64,87,.5)}
 .vsub{color:var(--mut);font-size:14px;margin:2px 0 12px}
 #vChart{display:flex;gap:6px;justify-content:space-between;padding:14px 8px 10px}
-.wb{flex:1;background:transparent;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mut);font-size:11px;line-height:1.25;opacity:.65}
+.wb{flex:1;background:transparent;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mut);font-size:11px;line-height:1.25}
+.wb:not(.on) span{opacity:.6}
 .wb.on{opacity:1;color:var(--tx);font-weight:700}
 .bars{height:90px;display:flex;align-items:flex-end;gap:3px}
 .bars i{display:block;width:12px;border-radius:4px 4px 2px 2px;min-height:3px}
-.bars .bv{background:var(--inc)}.bars .bg{background:var(--bad)}
+.bars .bv{background:linear-gradient(#5aa2ff,#2f7bff);box-shadow:0 0 14px rgba(61,139,255,.6)}
+.bars .bg{background:linear-gradient(#ff7a86,#ff4057);box-shadow:0 0 14px rgba(255,64,87,.55)}
+.bars i[style*="height:0%"]{box-shadow:none}
 .vchips{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 6px}
 .vchips .pill{border:1px solid var(--bd);border-radius:999px;padding:8px 16px;font-size:14px;background:var(--card);color:var(--tx)}
 .gh{display:flex;justify-content:space-between;color:var(--mut);font-weight:600;margin:16px 6px 6px}
@@ -129,7 +132,9 @@ body.onv #fab{display:flex}
 .bi .ic{width:40px;height:40px;font-size:18px}
 .bn{font-weight:600}
 .bbar{height:6px;border-radius:3px;background:var(--bar);margin-top:6px;overflow:hidden}
-.bbar i{display:block;height:100%;border-radius:3px}
+.bbar i{display:block;height:100%;border-radius:3px;box-shadow:0 0 8px currentColor}
+.catrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.catrow input[type=color]{width:54px;height:44px}
 .bpct{color:var(--mut);font-size:13px;text-align:right}
 .mn{position:relative;min-width:0}
 .mn::before{content:'$';position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:600;pointer-events:none;z-index:1}
@@ -230,7 +235,7 @@ textarea[hidden],button[hidden]{display:none}
 <div class="sheet" id="sheet" hidden><div class="sbox">
 <div class="seg2" id="sType"><button class="v on" data-k="v">💰 Venta</button><button class="g" data-k="g">🧾 Gasto</button></div>
 <div class="mn big"><input id="sAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="Monto"></div>
-<select id="sCat" aria-label="Categoría"></select>
+<div class="catrow"><select id="sCat" aria-label="Categoría"></select><input type="color" id="sCol" aria-label="Color de la categoría"></div>
 <input id="sNew" placeholder="Nombre de la nueva categoría" hidden>
 <input id="sDesc" placeholder="Descripción (opcional)">
 <label class="l" for="sDate" style="margin:0">Fecha</label>
@@ -550,15 +555,23 @@ function renderV(){
   return `<div class="gh"><span>${fdl(g.t)}</span><span>${fm(n)}</span></div><div class="card glist">${g.L.map(x=>{
    const c=S.v.cats.find(c=>c.n===x.c)||{e:x.k==='g'?'🧾':'💰'};
    const a=parseFloat(x.a)||0;
-   return `<div class="tx" data-id="${x.id}"><div class="ic ${x.k}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
+   return `<div class="tx" data-id="${x.id}"><div class="ic" style="${icStyle(catCol(x.c,x.k))}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
   }).join('')}</div>`;
  }).join('')||'<div class="msg" style="text-align:center;margin:28px 0">Sin movimientos esta semana. Toca + para agregar.</div>';
 }
+const VDEF={'Ventas':'#f5b301','Pizzería':'#22c55e','Casa':'#8b5cf6','Otros':'#94a3b8'};
+const VPAL=['#06b6d4','#f97316','#ec4899','#3b82f6','#84cc16','#e11d48','#14b8a6','#a855f7'];
+const HX=/^#[0-9a-f]{6}$/i;
+function hashCol(n){let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return VPAL[h%VPAL.length];}
+function catCol(n,k){const c=S.v.cats.find(c=>c.n===n&&c.t===k)||S.v.cats.find(c=>c.n===n);return c&&HX.test(c.c||'')?c.c:(VDEF[n]||hashCol(n));}
+function icStyle(cl){return 'background:color-mix(in srgb,'+cl+' 30%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,'+cl+' 60%,transparent),0 0 14px color-mix(in srgb,'+cl+' 40%,transparent)';}
+function syncCol(){const v=$('sCat').value;$('sCol').value=v==='__new'?VPAL[S.v.cats.length%VPAL.length]:catCol(v,ETYPE);}
 function fillCats(sel){
  const cs=S.v.cats.filter(c=>c.t===ETYPE);
  $('sCat').innerHTML=cs.map(c=>`<option value="${esc(c.n)}">${c.e} ${esc(c.n)}</option>`).join('')+'<option value="__new">➕ Nueva categoría…</option>';
  if(sel&&cs.some(c=>c.n===sel))$('sCat').value=sel;
  $('sNew').hidden=$('sCat').value!=='__new';
+ syncCol();
 }
 function setType(k,sel){
  ETYPE=k;
@@ -589,7 +602,7 @@ function saveTx(){
  if(c==='__new'){
   c=$('sNew').value.trim();
   if(!c){$('sErr').textContent='Escribe el nombre de la categoría.';return;}
-  if(!S.v.cats.some(x=>x.n===c&&x.t===ETYPE))S.v.cats.push({n:c,e:ETYPE==='g'?'🏷️':'💰',t:ETYPE});
+  if(!S.v.cats.some(x=>x.n===c&&x.t===ETYPE))S.v.cats.push({n:c,e:ETYPE==='g'?'🏷️':'💰',t:ETYPE,c:HX.test($('sCol').value)?$('sCol').value:hashCol(c)});
  }
  const d=$('sDesc').value.trim();
  if(EDIT){EDIT.k=ETYPE;EDIT.c=c;EDIT.d=d;EDIT.a=a;EDIT.t=dt;}
@@ -601,7 +614,13 @@ $('fab').addEventListener('click',()=>openSheet());
 $('sCancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet();});
 $('sType').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setType(b.dataset.k);});
-$('sCat').addEventListener('input',()=>{$('sNew').hidden=$('sCat').value!=='__new';if(!$('sNew').hidden)$('sNew').focus();});
+$('sCat').addEventListener('input',()=>{$('sNew').hidden=$('sCat').value!=='__new';if(!$('sNew').hidden)$('sNew').focus();syncCol();});
+$('sCol').addEventListener('input',e=>{
+ const v=$('sCat').value;if(v==='__new'||!HX.test(e.target.value))return;
+ let c=S.v.cats.find(c=>c.n===v&&c.t===ETYPE);
+ if(!c){c={n:v,e:ETYPE==='g'?'🏷️':'💰',t:ETYPE};S.v.cats.push(c);}
+ c.c=e.target.value;save();renderV();
+});
 $('sSave').addEventListener('click',saveTx);
 $('sDel').addEventListener('click',e=>{
  if(!ask(e.currentTarget,'¿Seguro? Toca otra vez'))return;
@@ -626,11 +645,11 @@ function renderBreak(){
  const lbl=BP==='w'?fd(VW)+' - '+fd(addD(VW,6)):BP==='m'?MES[parseK(addD(VW,3)).getMonth()]:'todo el tiempo';
  $('bTitle').textContent=(BK==='g'?'Gastos':'Ventas')+' · '+lbl;
  document.querySelectorAll('#bPer button').forEach(b=>b.classList.toggle('on',b.dataset.p===BP));
- const col=BK==='g'?'var(--bad)':'var(--inc)';
  $('bList').innerHTML=`<div class="bsum"><span>Total</span><b class="${BK==='g'?'bad':'inc'}">${fm(tot)}</b></div>`+(rows.length?rows.map(n=>{
   const c=S.v.cats.find(c=>c.n===n&&c.t===BK)||S.v.cats.find(c=>c.n===n)||{e:BK==='g'?'🧾':'💰'};
   const p=tot>0?map[n]/tot*100:0;
-  return `<div class="bi"><div class="ic ${BK}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${col}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${Math.round(p)}%</div></div></div>`;
+  const cl=catCol(n,BK);
+  return `<div class="bi"><div class="ic" style="${icStyle(cl)}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${cl};color:${cl}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${Math.round(p)}%</div></div></div>`;
  }).join(''):'<div class="msg" style="text-align:center;margin:18px 0">Sin movimientos en este periodo.</div>');
 }
 $('vHead').addEventListener('click',e=>{const b=e.target.closest('.vbtn');if(!b)return;BK=b.dataset.bk;BP='w';renderBreak();$('bsheet').hidden=false;});
