@@ -666,7 +666,21 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)P
 PG.addEventListener('scroll',onPage);
 applyUI();render();renderCats();renderV();
 initCloud();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ let had=!!navigator.serviceWorker.controller,rl=false;
+ const tryReload=()=>{
+  const ae=document.activeElement;
+  if(!$('sheet').hidden||!$('bsheet').hidden||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){setTimeout(tryReload,3000);return;}
+  location.reload();
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return;}if(rl)return;rl=true;tryReload();});
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+   reg.update().catch(()=>{});
+  }).catch(()=>{});
+ });
+}
 </script>
 </body>
 </html>
