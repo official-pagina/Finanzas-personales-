@@ -136,6 +136,18 @@ body.onv #fab{display:flex}
 .catrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .catrow input[type=color]{width:54px;height:44px}
 .bpct{color:var(--mut);font-size:13px;text-align:right}
+.offb{display:flex;align-items:center;justify-content:space-between;gap:8px;background:color-mix(in srgb,#f59e0b 18%,var(--card));border:1px solid color-mix(in srgb,#f59e0b 55%,transparent);border-radius:12px;padding:8px 10px;font-size:13px;margin:0 0 10px}
+.offb span{overflow-wrap:anywhere}
+.offb button{flex:none}
+.bi.withck{grid-template-columns:30px 40px 1fr auto;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:transparent;font-weight:700}
+.ck.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.bi.off .bn,.bi.off .bpct{text-decoration:line-through;opacity:.5}
+.bi.off .ic{opacity:.45;filter:grayscale(.7)}
+.bi.off .bbar i{width:0!important}
+.tx.skip .tm,.tx.skip .ta{text-decoration:line-through;opacity:.5}
+.bsum.sub{font-size:13px;margin-top:2px}
+.bsum.sub b{font-size:15px}
 .mn{position:relative;min-width:0}
 .mn::before{content:'$';position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:600;pointer-events:none;z-index:1}
 .mn input{padding-left:26px}
@@ -511,6 +523,7 @@ setTimeout(()=>{if(!cloudOn&&$('cst').textContent.indexOf('Conectando')>-1)setSt
 function fixV(){
  if(!S.v||typeof S.v!=='object')S.v={};
  if(!Array.isArray(S.v.tx))S.v.tx=[];
+ if(!Array.isArray(S.v.off))S.v.off=[];
  if(!Array.isArray(S.v.cats)||!S.v.cats.length)S.v.cats=[{n:'Ventas',e:'💰',t:'v'},{n:'Pizzería',e:'🍕',t:'g'},{n:'Casa',e:'🏠',t:'g'},{n:'Otros',e:'🧾',t:'g'}];
  if(S.v.weeks){
   Object.keys(S.v.weeks).forEach(function(k){
@@ -535,27 +548,28 @@ const fd=k=>{const d=parseK(k);return d.getDate()+' '+MS[d.getMonth()];};
 const fdl=k=>{const d=parseK(k);return d.getDate()+' de '+MES[d.getMonth()];};
 const fm=n=>{const r=Math.round(n*100)/100;return(r<0?'−':'')+'$'+Math.abs(r).toLocaleString('es',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});};
 let VW=monK(new Date()),EDIT=null,ETYPE='v';
+function offSet(){return new Set(S.v.off||[]);}
 function wsum(wk){
- let v=0,g=0;const end=addD(wk,6);
- S.v.tx.forEach(x=>{if(x.t>=wk&&x.t<=end){const a=parseFloat(x.a)||0;if(x.k==='g')g+=a;else v+=a;}});
+ let v=0,g=0;const end=addD(wk,6),o=offSet();
+ S.v.tx.forEach(x=>{if(x.t>=wk&&x.t<=end){const a=parseFloat(x.a)||0;if(x.k==='g'){if(!o.has(x.c))g+=a;}else v+=a;}});
  return{v:v,g:g};
 }
 function renderV(){
  const s=wsum(VW),net=s.v-s.g,end=addD(VW,6);
- $('vHead').innerHTML=`<div class="vh1"><div class="vnet ${net<0?'bad':'ok'}">${fm(net)}</div><div class="vpm"><button class="vbtn" data-bk="v" aria-label="Ver ventas por categoría"><span class="pm up">+</span><b class="inc">${fm(s.v)}</b></button><button class="vbtn" data-bk="g" aria-label="Ver gastos por categoría"><span class="pm dn">−</span><b class="bad">${fm(s.g)}</b></button></div></div><div class="vsub">Flujo de caja · ${fd(VW)} - ${fd(end)}</div><div class="hint" style="text-align:left;margin:-6px 0 10px">Toca el monto azul o el rojo para ver el desglose por categoría</div>`;
+ $('vHead').innerHTML=`<div class="vh1"><div class="vnet ${net<0?'bad':'ok'}">${fm(net)}</div><div class="vpm"><button class="vbtn" data-bk="v" aria-label="Ver ventas por categoría"><span class="pm up">+</span><b class="inc">${fm(s.v)}</b></button><button class="vbtn" data-bk="g" aria-label="Ver gastos por categoría"><span class="pm dn">−</span><b class="bad">${fm(s.g)}</b></button></div></div><div class="vsub">Flujo de caja · ${fd(VW)} - ${fd(end)}</div>${(S.v.off||[]).length?`<div class="offb"><span>Sin contar: ${S.v.off.map(esc).join(', ')}</span><button class="mini" id="offReset">Contar todo</button></div>`:''}<div class="hint" style="text-align:left;margin:-6px 0 10px">Toca el monto azul o el rojo para ver el desglose. En el rojo puedes tachar categorías para quitarlas del total.</div>`;
  const ws=[];for(let i=-3;i<=1;i++)ws.push(addD(VW,i*7));
  const tots=ws.map(wsum),mx=Math.max(1,...tots.map(x=>Math.max(x.v,x.g)));
  $('vChart').innerHTML=ws.map((w,i)=>`<button class="wb${w===VW?' on':''}" data-w="${w}" aria-label="Semana del ${fd(w)}"><div class="bars"><i class="bv" style="height:${Math.round(tots[i].v/mx*100)}%"></i><i class="bg" style="height:${Math.round(tots[i].g/mx*100)}%"></i></div><span>${fd(w)}<br>${fd(addD(w,6))}</span></button>`).join('');
  $('vRange').textContent=fd(VW)+' - '+fd(end);
  const L=S.v.tx.slice().reverse().filter(x=>x.t>=VW&&x.t<=end).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
- const gr=[];
+ const o=offSet(),gr=[];
  L.forEach(x=>{let g=gr[gr.length-1];if(!g||g.t!==x.t){g={t:x.t,L:[]};gr.push(g);}g.L.push(x);});
  $('vList').innerHTML=gr.map(g=>{
-  const n=g.L.reduce((a,x)=>a+(x.k==='g'?-1:1)*(parseFloat(x.a)||0),0);
+  const n=g.L.reduce((a,x)=>a+(x.k==='g'?(o.has(x.c)?0:-1):1)*(parseFloat(x.a)||0),0);
   return `<div class="gh"><span>${fdl(g.t)}</span><span>${fm(n)}</span></div><div class="card glist">${g.L.map(x=>{
    const c=S.v.cats.find(c=>c.n===x.c)||{e:x.k==='g'?'🧾':'💰'};
    const a=parseFloat(x.a)||0;
-   return `<div class="tx" data-id="${x.id}"><div class="ic" style="${icStyle(catCol(x.c,x.k))}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
+   return `<div class="tx${x.k==='g'&&o.has(x.c)?' skip':''}" data-id="${x.id}"><div class="ic" style="${icStyle(catCol(x.c,x.k))}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
   }).join('')}</div>`;
  }).join('')||'<div class="msg" style="text-align:center;margin:28px 0">Sin movimientos esta semana. Toca + para agregar.</div>';
 }
@@ -639,20 +653,34 @@ function bRange(){
  return[VW,addD(VW,6)];
 }
 function renderBreak(){
- const r=bRange(),map={};let tot=0;
- S.v.tx.forEach(x=>{if(x.k===BK&&x.t>=r[0]&&x.t<=r[1]){const a=parseFloat(x.a)||0;map[x.c]=(map[x.c]||0)+a;tot+=a;}});
+ const r=bRange(),map={},o=offSet(),isG=BK==='g';let tot=0,all=0;
+ S.v.tx.forEach(x=>{if(x.k===BK&&x.t>=r[0]&&x.t<=r[1]){const a=parseFloat(x.a)||0;map[x.c]=(map[x.c]||0)+a;all+=a;if(!(isG&&o.has(x.c)))tot+=a;}});
  const rows=Object.keys(map).sort((a,b)=>map[b]-map[a]);
+ const nOff=isG?rows.filter(n=>o.has(n)).length:0;
  const lbl=BP==='w'?fd(VW)+' - '+fd(addD(VW,6)):BP==='m'?MES[parseK(addD(VW,3)).getMonth()]:'todo el tiempo';
- $('bTitle').textContent=(BK==='g'?'Gastos':'Ventas')+' · '+lbl;
+ $('bTitle').textContent=(isG?'Gastos':'Ventas')+' · '+lbl;
  document.querySelectorAll('#bPer button').forEach(b=>b.classList.toggle('on',b.dataset.p===BP));
- $('bList').innerHTML=`<div class="bsum"><span>Total</span><b class="${BK==='g'?'bad':'inc'}">${fm(tot)}</b></div>`+(rows.length?rows.map(n=>{
-  const c=S.v.cats.find(c=>c.n===n&&c.t===BK)||S.v.cats.find(c=>c.n===n)||{e:BK==='g'?'🧾':'💰'};
-  const p=tot>0?map[n]/tot*100:0;
+ let h=`<div class="bsum"><span>${nOff?'Total que cuenta':'Total'}</span><b class="${isG?'bad':'inc'}">${fm(tot)}</b></div>`;
+ if(nOff)h+=`<div class="bsum sub"><span>Con todos los gastos</span><b>${fm(all)}</b></div>`;
+ if(isG&&rows.length)h+=`<div class="msg" style="margin:8px 0 2px">Toca una categoría para tacharla: deja de contar en el total de arriba.${(S.v.off||[]).length?' <button class="mini" id="offReset2">Contar todo</button>':''}</div>`;
+ h+=rows.length?rows.map(n=>{
+  const c=S.v.cats.find(c=>c.n===n&&c.t===BK)||S.v.cats.find(c=>c.n===n)||{e:isG?'🧾':'💰'};
+  const off=isG&&o.has(n),p=(!off&&tot>0)?map[n]/tot*100:0;
   const cl=catCol(n,BK);
-  return `<div class="bi"><div class="ic" style="${icStyle(cl)}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${cl};color:${cl}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${Math.round(p)}%</div></div></div>`;
- }).join(''):'<div class="msg" style="text-align:center;margin:18px 0">Sin movimientos en este periodo.</div>');
+  return `<div class="bi${isG?' withck':''}${off?' off':''}"${isG?` data-cat="${esc(n)}" role="button" aria-pressed="${off?'false':'true'}"`:''}>${isG?`<div class="ck${off?'':' on'}">✓</div>`:''}<div class="ic" style="${icStyle(cl)}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${cl};color:${cl}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${off?'no cuenta':Math.round(p)+'%'}</div></div></div>`;
+ }).join(''):'<div class="msg" style="text-align:center;margin:18px 0">Sin movimientos en este periodo.</div>';
+ $('bList').innerHTML=h;
 }
-$('vHead').addEventListener('click',e=>{const b=e.target.closest('.vbtn');if(!b)return;BK=b.dataset.bk;BP='w';renderBreak();$('bsheet').hidden=false;});
+$('bList').addEventListener('click',e=>{
+ if(e.target.closest('#offReset2')){S.v.off=[];save();renderBreak();renderV();return;}
+ const r=e.target.closest('.bi[data-cat]');if(!r)return;
+ const n=r.dataset.cat,off=S.v.off||(S.v.off=[]),i=off.indexOf(n);
+ if(i>=0)off.splice(i,1);else off.push(n);
+ save();renderBreak();renderV();
+});
+$('vHead').addEventListener('click',e=>{
+ if(e.target.closest('#offReset')){S.v.off=[];save();renderV();return;}
+ const b=e.target.closest('.vbtn');if(!b)return;BK=b.dataset.bk;BP='w';renderBreak();$('bsheet').hidden=false;});
 $('bPer').addEventListener('click',e=>{const b=e.target.closest('button');if(b){BP=b.dataset.p;renderBreak();}});
 $('bClose').addEventListener('click',()=>{$('bsheet').hidden=true;});
 $('bsheet').addEventListener('click',e=>{if(e.target===$('bsheet'))$('bsheet').hidden=true;});
