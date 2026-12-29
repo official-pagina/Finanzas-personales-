@@ -202,6 +202,19 @@ textarea[hidden],button[hidden]{display:none}
 .card.chart #donut{filter:drop-shadow(0 6px 14px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,255,255,.08))}
 .card.chart .lg i{box-shadow:0 0 8px currentColor}
 .add{box-shadow:0 8px 18px color-mix(in srgb,var(--ac) 30%,transparent)}
+#list .row{grid-template-columns:48px 1fr 84px auto}
+#list .eb{grid-column:1;grid-row:1}
+#list .row .nm{grid-column:2;grid-row:1;min-width:0}
+#list .row .pct{grid-column:3;grid-row:1}
+#list .row .del{grid-row:1}
+#list .amt{grid-row:2}
+#list input.cp{grid-column:4;grid-row:2}
+#list .row .del{grid-column:4}
+#list .amt{grid-column:1/4}
+#list .sp,#list .bar,#list .epick{grid-column:1/5}
+#list .eb{width:48px;height:48px;padding:0;border-radius:50%;font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 30%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent),0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+#list .epick{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;padding-top:4px}
+#list .epick button{padding:0;height:44px;font-size:22px;border-radius:14px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid color-mix(in srgb,var(--c) 25%,var(--bd))}
 </style>
 </head>
 <body>
@@ -304,10 +317,18 @@ const $=id=>document.getElementById(id);
 const fmt=n=>{const r=Math.round(n*100)/100;return(r<0?"−":"")+"$"+Math.abs(r).toLocaleString("es",{minimumFractionDigits:2,maximumFractionDigits:2});};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+let EP=-1;
+const EMO=['💰','🏠','🐷','🎮','🛟','🍽️','🚌','⛪','🙏','👕','📚','💡','🎁','🚗','🏍️','🍕','📱','🏥','✈️','⭐'];
+function defEmo(n){n=(n||'').toLowerCase();
+ if(/emerg/.test(n))return'🛟';if(/ahorr/.test(n))return'🐷';if(/oblig|casa|renta|hogar/.test(n))return'🏠';
+ if(/gust|ocio|diversi/.test(n))return'🎮';if(/comida|super|mercado/.test(n))return'🍽️';if(/transp|gasolina|moto/.test(n))return'🚌';
+ if(/diezmo|iglesia|ofrenda/.test(n))return'⛪';return'💰';}
+function emo(it){return it.e||defEmo(it.n);}
 function render(){
  $("sal").value=S.salary;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.per===S.period));
  $("list").innerHTML=S.items.map((it,i)=>`
  <div class="row" style="--c:${col(i)}">
+  <button class="eb" data-ep="${i}" aria-label="Elegir ícono">${emo(it)}</button>
   <input class="nm" data-i="${i}" data-f="n" value="${esc(it.n)}" aria-label="Nombre">
   <div class="pct"><input data-i="${i}" data-f="p" type="number" inputmode="decimal" min="0" step="any" value="${it.p}" aria-label="Porcentaje"><span>%</span></div>
   <button class="del" data-del="${i}" aria-label="Quitar">✕</button>
@@ -315,6 +336,7 @@ function render(){
   <input type="color" class="cp" data-i="${i}" data-f="c" value="${col(i)}" aria-label="Color">
   <div class="sp" id="s${i}"></div>
   <div class="bar"><i id="b${i}"></i></div>
+  ${EP===i?`<div class="epick">${EMO.map(x=>`<button data-pick="${x}" data-pi="${i}">${x}</button>`).join('')}</div>`:''}
  </div>`).join("")||'<div class="msg">No hay porcentajes. Agrega uno abajo.</div>';
  calc();
 }
@@ -358,6 +380,9 @@ $("list").addEventListener("input",e=>{
  save();calc();
 });
 $("list").addEventListener("click",e=>{
+ const b=e.target.closest("button");
+ if(b&&b.dataset.ep!==undefined){const i=+b.dataset.ep;EP=EP===i?-1:i;render();return;}
+ if(b&&b.dataset.pick!==undefined){S.items[+b.dataset.pi].e=b.dataset.pick;EP=-1;save();render();return;}
  const d=e.target.dataset.del;
  if(d===undefined)return;
  const id=S.items[+d].id;S.cats.forEach(c=>{if(c.b===id)c.b="";});S.items.splice(+d,1);save();render();renderCats();
