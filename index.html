@@ -179,6 +179,29 @@ textarea[hidden],button[hidden]{display:none}
 .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
 .lg i{width:10px;height:10px;border-radius:50%;flex:none}
 .lg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== Salario: tarjetas de color y sombras ===== */
+.pane:first-child .card{box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05)}
+#pers{background:linear-gradient(135deg,color-mix(in srgb,#f59e0b 20%,var(--card)),var(--card));border-color:color-mix(in srgb,#f59e0b 38%,var(--bd));box-shadow:0 8px 22px rgba(0,0,0,.28),0 0 18px color-mix(in srgb,#f59e0b 14%,transparent)}
+.card.hero{background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 24%,var(--card)),color-mix(in srgb,#8b5cf6 12%,var(--card)));border-color:color-mix(in srgb,var(--ac) 32%,var(--bd));box-shadow:0 12px 28px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+.card.hero #sal{background:color-mix(in srgb,var(--bg) 70%,transparent);box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
+#list.card{background:transparent;border:0;box-shadow:none;padding:0}
+#list .row{--c:var(--ac);display:grid;grid-template-columns:1fr 84px auto;gap:10px 10px;align-items:center;padding:16px;margin-bottom:14px;border-radius:calc(var(--rad,14px)*1.5);border:1px solid color-mix(in srgb,var(--c) 32%,var(--bd));background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,var(--card)),var(--card) 70%);box-shadow:0 12px 28px rgba(0,0,0,.4),0 0 18px color-mix(in srgb,var(--c) 10%,transparent),inset 0 1px 0 rgba(255,255,255,.06)}
+#list .row:first-child{border-top:1px solid color-mix(in srgb,var(--c) 32%,var(--bd))}
+#list .row input:not([type=color]){background:color-mix(in srgb,var(--bg) 55%,transparent);border-color:color-mix(in srgb,var(--c) 25%,var(--bd))}
+#list .nm{font-weight:700;font-size:16px}
+#list .amt{font-size:calc(30px*var(--am,1));font-weight:800;letter-spacing:-.8px;text-shadow:0 0 12px color-mix(in srgb,var(--c) 30%,transparent)}
+#list .sp{grid-column:1/4;font-size:13px;color:var(--mut)}
+#list .sp:empty{display:none}
+#list .bar{height:9px;border-radius:5px;background:color-mix(in srgb,var(--bg) 75%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+#list .bar i{border-radius:5px;box-shadow:0 0 6px color-mix(in srgb,var(--c) 50%,transparent)}
+#list input.cp{-webkit-appearance:none;appearance:none;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;justify-self:end;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 55%,transparent),0 0 12px color-mix(in srgb,var(--c) 40%,transparent)}
+#list input.cp::-webkit-color-swatch-wrapper{padding:0}
+#list input.cp::-webkit-color-swatch{border:3px solid color-mix(in srgb,var(--c) 40%,#000);border-radius:50%}
+#list input.cp::-moz-color-swatch{border:3px solid rgba(0,0,0,.3);border-radius:50%}
+.card.chart #donut{filter:drop-shadow(0 6px 14px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,255,255,.08))}
+.card.chart .lg i{box-shadow:0 0 8px currentColor}
+.add{box-shadow:0 8px 18px color-mix(in srgb,var(--ac) 30%,transparent)}
 </style>
 </head>
 <body>
@@ -207,7 +230,7 @@ textarea[hidden],button[hidden]{display:none}
 <div class="msg" id="cst">☁️ Conectando…</div>
 <div class="hint">👈 Desliza a la izquierda para ir a «Ventas»</div>
 
-<div class="card">
+<div class="card hero">
 <div class="seg"><button data-per="semanal">Semanal</button><button data-per="mensual">Mensual</button></div>
 <label class="l" for="sal">Tu salario</label>
 <div class="mn big"><input id="sal" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
@@ -284,7 +307,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function render(){
  $("sal").value=S.salary;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.per===S.period));
  $("list").innerHTML=S.items.map((it,i)=>`
- <div class="row">
+ <div class="row" style="--c:${col(i)}">
   <input class="nm" data-i="${i}" data-f="n" value="${esc(it.n)}" aria-label="Nombre">
   <div class="pct"><input data-i="${i}" data-f="p" type="number" inputmode="decimal" min="0" step="any" value="${it.p}" aria-label="Porcentaje"><span>%</span></div>
   <button class="del" data-del="${i}" aria-label="Quitar">✕</button>
@@ -300,7 +323,7 @@ function calc(){
  S.items.forEach((it,i)=>{
   const p=parseFloat(it.p)||0;tot+=p;
   const a=$("a"+i),b=$("b"+i);
-  if(a)a.textContent=fmt(sal*p/100);
+  if(a){a.textContent=fmt(sal*p/100);if(a.parentNode)a.parentNode.style.setProperty('--c',col(i));}
   const sp=SP[it.id]||0,bud=sal*p/100,s=$("s"+i),has=sp>0||S.cats.some(c=>c.b===it.id);
   if(s){s.textContent=has?"Gastado "+fmt(sp)+" · "+(bud-sp>=0?"quedan "+fmt(bud-sp):"te pasaste por "+fmt(sp-bud)):"";s.className="sp"+(has&&sp>bud?" bad":"");}
   if(b){const r=bud>0?sp/bud:(sp>0?1.01:0);b.style.width=Math.min(100,r*100)+"%";b.style.background=r>1?"var(--bad)":r>=0.85?"#d97706":col(i);}
