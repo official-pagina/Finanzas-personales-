@@ -549,14 +549,16 @@ const fdl=k=>{const d=parseK(k);return d.getDate()+' de '+MES[d.getMonth()];};
 const fm=n=>{const r=Math.round(n*100)/100;return(r<0?'−':'')+'$'+Math.abs(r).toLocaleString('es',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});};
 let VW=monK(new Date()),EDIT=null,ETYPE='v';
 function offSet(){return new Set(S.v.off||[]);}
+function okey(k,c){return k==='g'?c:'v:'+c;}
+function oname(x){return x.indexOf('v:')===0?x.slice(2):x;}
 function wsum(wk){
  let v=0,g=0;const end=addD(wk,6),o=offSet();
- S.v.tx.forEach(x=>{if(x.t>=wk&&x.t<=end){const a=parseFloat(x.a)||0;if(x.k==='g'){if(!o.has(x.c))g+=a;}else v+=a;}});
+ S.v.tx.forEach(x=>{if(x.t>=wk&&x.t<=end){const a=parseFloat(x.a)||0;if(!o.has(okey(x.k,x.c))){if(x.k==='g')g+=a;else v+=a;}}});
  return{v:v,g:g};
 }
 function renderV(){
  const s=wsum(VW),net=s.v-s.g,end=addD(VW,6);
- $('vHead').innerHTML=`<div class="vh1"><div class="vnet ${net<0?'bad':'ok'}">${fm(net)}</div><div class="vpm"><button class="vbtn" data-bk="v" aria-label="Ver ventas por categoría"><span class="pm up">+</span><b class="inc">${fm(s.v)}</b></button><button class="vbtn" data-bk="g" aria-label="Ver gastos por categoría"><span class="pm dn">−</span><b class="bad">${fm(s.g)}</b></button></div></div><div class="vsub">Flujo de caja · ${fd(VW)} - ${fd(end)}</div>${(S.v.off||[]).length?`<div class="offb"><span>Sin contar: ${S.v.off.map(esc).join(', ')}</span><button class="mini" id="offReset">Contar todo</button></div>`:''}<div class="hint" style="text-align:left;margin:-6px 0 10px">Toca el monto azul o el rojo para ver el desglose. En el rojo puedes tachar categorías para quitarlas del total.</div>`;
+ $('vHead').innerHTML=`<div class="vh1"><div class="vnet ${net<0?'bad':'ok'}">${fm(net)}</div><div class="vpm"><button class="vbtn" data-bk="v" aria-label="Ver ventas por categoría"><span class="pm up">+</span><b class="inc">${fm(s.v)}</b></button><button class="vbtn" data-bk="g" aria-label="Ver gastos por categoría"><span class="pm dn">−</span><b class="bad">${fm(s.g)}</b></button></div></div><div class="vsub">Flujo de caja · ${fd(VW)} - ${fd(end)}</div>${(S.v.off||[]).length?`<div class="offb"><span>Sin contar: ${S.v.off.map(x=>esc(oname(x))).join(', ')}</span><button class="mini" id="offReset">Contar todo</button></div>`:''}<div class="hint" style="text-align:left;margin:-6px 0 10px">Toca el monto azul o el rojo para ver el desglose. En ambos puedes tachar categorías para quitarlas del total.</div>`;
  const ws=[];for(let i=-3;i<=1;i++)ws.push(addD(VW,i*7));
  const tots=ws.map(wsum),mx=Math.max(1,...tots.map(x=>Math.max(x.v,x.g)));
  $('vChart').innerHTML=ws.map((w,i)=>`<button class="wb${w===VW?' on':''}" data-w="${w}" aria-label="Semana del ${fd(w)}"><div class="bars"><i class="bv" style="height:${Math.round(tots[i].v/mx*100)}%"></i><i class="bg" style="height:${Math.round(tots[i].g/mx*100)}%"></i></div><span>${fd(w)}<br>${fd(addD(w,6))}</span></button>`).join('');
@@ -565,11 +567,11 @@ function renderV(){
  const o=offSet(),gr=[];
  L.forEach(x=>{let g=gr[gr.length-1];if(!g||g.t!==x.t){g={t:x.t,L:[]};gr.push(g);}g.L.push(x);});
  $('vList').innerHTML=gr.map(g=>{
-  const n=g.L.reduce((a,x)=>a+(x.k==='g'?(o.has(x.c)?0:-1):1)*(parseFloat(x.a)||0),0);
+  const n=g.L.reduce((a,x)=>a+(o.has(okey(x.k,x.c))?0:(x.k==='g'?-1:1))*(parseFloat(x.a)||0),0);
   return `<div class="gh"><span>${fdl(g.t)}</span><span>${fm(n)}</span></div><div class="card glist">${g.L.map(x=>{
    const c=S.v.cats.find(c=>c.n===x.c)||{e:x.k==='g'?'🧾':'💰'};
    const a=parseFloat(x.a)||0;
-   return `<div class="tx${x.k==='g'&&o.has(x.c)?' skip':''}" data-id="${x.id}"><div class="ic" style="${icStyle(catCol(x.c,x.k))}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
+   return `<div class="tx${o.has(okey(x.k,x.c))?' skip':''}" data-id="${x.id}"><div class="ic" style="${icStyle(catCol(x.c,x.k))}">${c.e}</div><div class="tm"><b>${esc(x.c)}</b><small>${esc(x.d||'')}</small></div><div class="ta${x.k==='g'?'':' inc'}">${x.k==='g'?'−':''}${fm(a)}</div></div>`;
   }).join('')}</div>`;
  }).join('')||'<div class="msg" style="text-align:center;margin:28px 0">Sin movimientos esta semana. Toca + para agregar.</div>';
 }
@@ -654,27 +656,27 @@ function bRange(){
 }
 function renderBreak(){
  const r=bRange(),map={},o=offSet(),isG=BK==='g';let tot=0,all=0;
- S.v.tx.forEach(x=>{if(x.k===BK&&x.t>=r[0]&&x.t<=r[1]){const a=parseFloat(x.a)||0;map[x.c]=(map[x.c]||0)+a;all+=a;if(!(isG&&o.has(x.c)))tot+=a;}});
+ S.v.tx.forEach(x=>{if(x.k===BK&&x.t>=r[0]&&x.t<=r[1]){const a=parseFloat(x.a)||0;map[x.c]=(map[x.c]||0)+a;all+=a;if(!o.has(okey(BK,x.c)))tot+=a;}});
  const rows=Object.keys(map).sort((a,b)=>map[b]-map[a]);
- const nOff=isG?rows.filter(n=>o.has(n)).length:0;
+ const nOff=rows.filter(n=>o.has(okey(BK,n))).length;
  const lbl=BP==='w'?fd(VW)+' - '+fd(addD(VW,6)):BP==='m'?MES[parseK(addD(VW,3)).getMonth()]:'todo el tiempo';
  $('bTitle').textContent=(isG?'Gastos':'Ventas')+' · '+lbl;
  document.querySelectorAll('#bPer button').forEach(b=>b.classList.toggle('on',b.dataset.p===BP));
  let h=`<div class="bsum"><span>${nOff?'Total que cuenta':'Total'}</span><b class="${isG?'bad':'inc'}">${fm(tot)}</b></div>`;
- if(nOff)h+=`<div class="bsum sub"><span>Con todos los gastos</span><b>${fm(all)}</b></div>`;
- if(isG&&rows.length)h+=`<div class="msg" style="margin:8px 0 2px">Toca una categoría para tacharla: deja de contar en el total de arriba.${(S.v.off||[]).length?' <button class="mini" id="offReset2">Contar todo</button>':''}</div>`;
+ if(nOff)h+=`<div class="bsum sub"><span>${isG?'Con todos los gastos':'Con todos los ingresos'}</span><b>${fm(all)}</b></div>`;
+ if(rows.length)h+=`<div class="msg" style="margin:8px 0 2px">Toca una categoría para tacharla: deja de contar en el total de arriba.${(S.v.off||[]).length?' <button class="mini" id="offReset2">Contar todo</button>':''}</div>`;
  h+=rows.length?rows.map(n=>{
   const c=S.v.cats.find(c=>c.n===n&&c.t===BK)||S.v.cats.find(c=>c.n===n)||{e:isG?'🧾':'💰'};
-  const off=isG&&o.has(n),p=(!off&&tot>0)?map[n]/tot*100:0;
+  const off=o.has(okey(BK,n)),p=(!off&&tot>0)?map[n]/tot*100:0;
   const cl=catCol(n,BK);
-  return `<div class="bi${isG?' withck':''}${off?' off':''}"${isG?` data-cat="${esc(n)}" role="button" aria-pressed="${off?'false':'true'}"`:''}>${isG?`<div class="ck${off?'':' on'}">✓</div>`:''}<div class="ic" style="${icStyle(cl)}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${cl};color:${cl}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${off?'no cuenta':Math.round(p)+'%'}</div></div></div>`;
+  return `<div class="bi withck${off?' off':''}" data-cat="${esc(n)}" role="button" aria-pressed="${off?'false':'true'}"><div class="ck${off?'':' on'}">✓</div><div class="ic" style="${icStyle(cl)}">${c.e}</div><div><div class="bn">${esc(n)}</div><div class="bbar"><i style="width:${p}%;background:${cl};color:${cl}"></i></div></div><div><div class="bn">${fm(map[n])}</div><div class="bpct">${off?'no cuenta':Math.round(p)+'%'}</div></div></div>`;
  }).join(''):'<div class="msg" style="text-align:center;margin:18px 0">Sin movimientos en este periodo.</div>';
  $('bList').innerHTML=h;
 }
 $('bList').addEventListener('click',e=>{
  if(e.target.closest('#offReset2')){S.v.off=[];save();renderBreak();renderV();return;}
  const r=e.target.closest('.bi[data-cat]');if(!r)return;
- const n=r.dataset.cat,off=S.v.off||(S.v.off=[]),i=off.indexOf(n);
+ const n=okey(BK,r.dataset.cat),off=S.v.off||(S.v.off=[]),i=off.indexOf(n);
  if(i>=0)off.splice(i,1);else off.push(n);
  save();renderBreak();renderV();
 });
